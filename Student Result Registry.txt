@@ -1,0 +1,268 @@
+// Student Result Registry
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+#define NAME_SIZE 40
+#define MIN_MARK 0
+#define MAX_MARK 100
+#define MIN_N 1
+#define MAX_N 500
+#define MIN_Q 0
+#define MAX_Q 1000
+#define INVALID -1
+
+typedef struct Student {
+	int id;
+	char name[NAME_SIZE];
+	int mark;
+	struct Student *next;
+} Student;
+
+Student *head = NULL;
+Student *tail = NULL;
+
+Student *FIND(int id){
+	if (head == NULL) {
+		return NULL;
+	}
+	Student *curr = head;
+	while (curr != NULL) {
+		if (curr->id == id) {
+			return curr;
+		}
+		curr = curr->next;
+	}
+	return NULL;
+}
+
+int ADD(int id, char *name, int mark) {
+	if (FIND(id) != NULL) {
+		printf("Error: ID already exists.\n");
+		return INVALID;
+	}
+	Student *node = malloc(sizeof(Student));
+	if (node == NULL) {	
+		printf("Error: Memory allocation failed.\n");
+		return INVALID;
+	}
+	
+	node->id = id;
+	strcpy(node->name, name);
+	node->mark->mark;
+	node->next = NULL;
+	
+	if (head == NULL) {
+		head = node;
+	}
+	else {
+		tail->next = node;
+	}
+	tail = node;	
+	printf("Student %d added\n", id);
+	return 1;
+}
+
+int DELETE(int id) {
+	if (head == NULL) {
+		printf("Error: Empty Node.\n");
+		return INVALID;
+	}
+
+	Student *temp = FIND(id);
+	if (temp == NULL) {
+		printf("Student %d not found.\n");
+		return INVALID;
+	}
+
+	Student *curr = head;
+	if (curr == temp) {
+		if (head == tail) {
+			head = NULL;
+			tail = NULL;
+		}
+		else {
+			head = curr->next;
+			curr->next = NULL;
+		}
+		free(temp);
+		printf("Student %d deleted\n", id);
+		return 1;
+	}
+
+	while (curr != NULL && curr->next != temp) {
+		curr = curr->next;
+	}
+
+	if (curr != NULL) {
+		curr->next = temp->next;
+		temp->next = NULL;
+		free(temp);
+	}
+	
+	if (curr != NULL && curr->next == NULL) {
+		tail = curr;
+	}
+	printf("Student %d deleted\n", id);
+	return 1;
+}
+
+void DISPLAY() {
+	if (head == NULL) {
+		printf("Error: List is empty.\n");
+		return;
+	}
+	Student *curr = head;
+	printf("Students: ");
+	while (curr != NULL) {
+		printf("%d:%s:%d -> ", curr->id, curr->name, curr->mark);
+		curr = curr->next;
+	}
+	printf("NULL\n");
+}
+
+int get_nq() {
+	char line[5];
+	if (fgets(line, sizeof(line), stdin) == NULL) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	if (strchr(line, '\n') == NULL) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	int n, extra;
+	if (sscanf(line, "%d %d", &n, &extra) != 1) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	if (n < MIN_N || n > MAX_N) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	return n;
+}
+
+int validate_records(char *arg) {
+	char line[100];
+	if (arg[0] == '\0') {
+		if (fgets(line, sizeof(line), stdin) == NULL) {
+			printf("Error: Invalid input.\n");
+			return INVALID;
+		}
+		if (strchr(line, '\n') == NULL) {
+			printf("Error: Invalid input.\n");
+			return INVALID;
+		}
+	}
+	else {
+		strcpy(line, arg);
+	}
+
+	int id, mark, extra;
+	char name[NAME_SIZE];
+	if (sscanf(line, "%d %s %d %d", &id, name, &mark, &extra) != 3) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	if (id < 1 || id > 100000 || mark < MIN_MARK || mark > MAX_MARK) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	int res = ADD(id, name, mark);
+	if (res == INVALID) {
+		return INVALID;
+	}
+	return 1;
+}
+
+int validate_id(char *arg) {
+	int id, extra;
+	if(sscanf(arg, "%d %d", &id, &extra) != 1) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	return id;
+}
+
+void operation(char *op, char *arg) {
+	if (strcmp(op, "ADD") == 0) {
+		validate_records(arg);
+	}
+	else if (strcmp(op, "DELETE") == 0) {
+		int id = validate_id(arg);
+		if (id != INVALID) {
+			DELETE(id);
+		}
+	}
+	else if (strcmp(op, "FIND") == 0) {
+		int id = validate_id(arg);
+		if (id != INVALID) {
+			Student *node = FIND(id);
+			if (node == NULL) {
+				printf("Student %d not found\n", id);
+			}
+			else {
+				printf("%d %s %d\n", node->id, node->name, node->mark);
+			}
+		}
+	}
+	else if (strcmp(op, "DISPLAY") == 0) {
+		DISPLAY();
+	}
+}
+
+void get_operation() {
+	char line[100];
+	if (fgets(line, sizeof(line), stdin) == NULL) {
+		printf("Error: Invalid input.\n");
+		return;
+	}
+	if (strchr(line, '\n') == NULL) {
+		printf("Error: Invalid input.\n");
+		return;
+	}
+	char op[10], arg[90];
+	if (sscanf(line, "%s %[^\n]", op, arg) != 1) {
+		printf("Error: Invalid input.\n");
+		return;
+	}
+	operation(op);
+	return;
+}
+
+void free_memory() {
+	while (head != NULL) {
+		Student *temp = head;
+		head = head->next;
+		free(temp);
+	}
+	head = NULL;
+	tail = NULL;
+}
+
+int main() {
+	int n = get_nq();
+	if (n == INVALID) {
+		return 0;
+	}
+	for (int i = 0; i < n; i++) {
+		int res = validate_records("\0");
+		if (res == INVALID) {
+			free_memory();
+			return 0;
+		}
+	}
+	int q = get_nq();
+	if (q == INVALID) {
+		free_memory();
+		return 0;
+	}
+	for (int i = 0; i < q; i++) {
+		get_operation();
+	}
+	free_memory();
+	return 0;
+}
