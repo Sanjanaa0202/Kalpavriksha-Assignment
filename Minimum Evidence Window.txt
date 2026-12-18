@@ -1,0 +1,97 @@
+// Minimum Evidence Window
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <limits.h>
+
+#define SIZE 200000
+#define INVALID -1
+
+int freq_s[128] = {0};
+int freq_t[128] = {0};
+int left = 0, right = 0;
+int mini = INT_MAX;
+int start = 0, end = -1;
+
+void find_freq_t(char *t) {
+	for (int i = 0; t[i] != '\0'; i++) {
+		freq_t[t[i]]++;
+	}
+}
+
+void find_min_window(char *s, char *t) {
+	while (right < strlen(s)) {
+		freq_s[s[right]]++;
+
+		int invalid = 0;
+		for (int i = 0; t[i] != '\0'; i++) {
+			if (freq_s[t[i]] < freq_t[t[i]]) {
+				invalid = 1;
+				break;
+			}
+		}
+
+		if (!invalid) {
+			int len = right - left + 1;
+			if (len < mini) {
+				start = left;
+				end = right;
+				mini = len;
+			}
+			freq_s[s[left]]--;
+			left++;
+			continue;
+		}
+		else {
+			right++;
+		}
+	}
+}
+
+int get_input(char *string) {
+	char line[SIZE];
+	if (fgets(line, sizeof(line), stdin) == NULL) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	if (strchr(line, '\n') == NULL) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	line[strchr(line, '\n')] = '\0';
+	for (int i = 0; line[i] != '\0'; i++) {
+		if ((line[i]  >= 65 && line[i] <= 90) || (line[i] >= 97 && line[i] <= 122)) {
+			continue;
+		}
+		else {
+			printf("Invalid input.\n");
+			return INVALID;
+		}
+	}
+	strcpy(string, line);
+	return 1;
+}
+
+int main() {
+	char s[SIZE];
+	int res;
+	res = get_input(s);
+	if (res == INVALID) {
+		return 0;
+	}
+	char t[SIZE];
+	res = get_input(t);
+	if (res == INVALID) {
+		return 0;
+	}
+	find_freq_t(t);
+	find_min_window(s, t);
+	printf("%d %d\n", start, end);
+	for (int i=start; i<=end; i++) {
+		printf("%c", s[i]);
+	}
+	printf("\n");
+	return 0;
+}

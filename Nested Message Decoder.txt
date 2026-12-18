@@ -1,0 +1,19 @@
+// Nested Message Decoder
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+#define MIN_SIZE 1
+#define MAX_SIZE 100000
+#define MAX_DEPTH 10000
+
+typedef struct Stack {
+    char string[MAX_DEPTH][MAX_SIZE];
+    int top;
+} Stack;
+
+Stack s;
+s->top = -1;
+
