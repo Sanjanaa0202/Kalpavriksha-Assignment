@@ -1,0 +1,38 @@
+// Largest Warehouse Platform
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+void find_heights(int *arr, int n) {
+	int ans = 0, left, right;
+	int mini = 0;
+	for (int i = 0; i < n; i++) {
+		left = i, right = i;
+		while (left - 1 >= 0 && arr[left-1] >= arr[i]) {
+			left--;
+		}
+		while (right+1  < n && arr[right+1] >= arr[i]) {
+			right++;
+		}
+		width = right - left + 1;
+		if (arr[i] * width > ans) {
+			ans = arr[i] * width;
+			mini = arr[i];
+		}
+		
+	}
+	printf("%d %d %d %d\n", ans, left+1, right-1, mini);
+}
+
+int main() {
+	int n;
+	scanf("%d", &n);
+	int *arr = calloc(n, sizeof(int));
+	for (int i = 0; i < n; i++) {
+		scanf("%d", &arr[i]);
+	}
+	find_heights(arr, n);
+	return 0;
+}

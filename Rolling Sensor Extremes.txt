@@ -1,0 +1,103 @@
+// Rolling Sensor Extremes
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <limits.h>
+
+#define MIN_NUM 1
+#define MAX_NUM 200000
+#define INVALID -1
+
+int get_input(int *nn, int *kk) {
+	char nk[MAX_NUM];
+	if (fgets(nk, sizeof(nk), stdin) == NULL) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	if (strchr(nk, '\n') == NULL) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	nk[strcspn(nk, '\n')] = '\0';
+	int n, k, extra;
+	if (sscanf(nk, "%d %d %d", &n, &k, &extra) != 2) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	if (n < k) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	if (n < MIN_NUM || n > MAX_NUM || k < MIN_NUM || k > MAX_NUM) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	*nn = n;
+	*kk = k;
+	return 1;
+}
+
+int get_array_vals(int n, int *arr) {
+	char line[MAX_NUM];
+	if (fgets(line, sizeof(line), stdin) == NULL) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	if (strchr(line, '\n') == NULL) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	char *tok = strtok(line, " \t\r\n");
+	int idx = 0;
+	while (tok != NULL) {
+		for (int i = 0; tok[i] != '\0'; i++) {
+			if (!isdigit(tok[i])) {
+				printf("Error: Invalid input.\n");
+				return INVALID;
+			}
+		}
+		arr[idx++] = atoi(tok);
+		tok = strtok(NULL, " \t\r\n");
+	}
+	if (idx != n) {
+		printf("Error: Invalid input.\n");
+		return INVALID;
+	}
+	return 1;
+}
+
+void report(int n, int k, int *arr) {
+	for (int i = 0; i <= n-k; i++) {
+		int min_idx = INT_MAX;
+		int max_idx = INT_MIN;
+		for (int j = i; j < i+k; j++) {
+			if (arr[j] < arr[min_idx]) {
+				min_idx = j;
+			}
+			if (arr[j] > arr[max_idx]) {
+				max_idx = j;
+			}
+		}
+		int diff = arr[max_idx] - arr[min_idx];
+		printf("%d %d %d %d %d\n", arr[min_idx], min_idx, arr[max_idx], max_idx, diff);
+	}
+}
+
+int main() {
+	int n, k, res;
+	res = get_input(&n, &k);
+	if (res == INVALID) {
+		return 0;
+	}
+	int *arr = calloc(n, sizeof(int));
+	res = get_array_vals(n, arr);
+	if (res == INVALID) {
+		free(arr);
+		return 0;
+	}
+	report(n, k, arr);
+	free(arr);
+	return 0;
+}

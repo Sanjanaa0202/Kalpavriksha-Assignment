@@ -1,0 +1,46 @@
+// Shortest Recovery Interval
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+void prefix_sum(int n, int k, int *arr) {
+	int start = -1, end = -1, len = n;
+	int *temp = calloc(n, sizeof(int));
+	for (int j = 0; j < n-1; j++) {
+		temp[j] = arr[j];
+		if (temp[j] >= k && len > 1) {
+			start = j;
+			end = j;
+			len = 1;
+			continue;
+		}
+		for (int i = j+1; i < n; i++) {
+			temp[i] = temp[i-1] + arr[i];
+			if (temp[i] >= k && len > i-j+1) {
+				start = j;
+				end = i;
+				len = end - start + 1;
+			}
+		}
+	}
+	if (temp[n-1] >= k && len > 1) {
+			start = n-1;
+			end = n-1;
+			len = 1;
+	}
+	printf("%d %d %d %d\n", len, start, end, temp[end]);
+	free(temp);
+}
+
+int main() {
+	int n, k;
+	scanf("%d %d", &n, &k);
+	int *arr = calloc(n, sizeof(int));
+	for (int i = 0; i < n; i++) {
+		scanf("%d", &arr[i]);
+	}
+	prefix_sum(n, k, arr);
+	free(arr);	
+}
