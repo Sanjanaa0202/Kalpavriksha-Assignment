@@ -1,0 +1,110 @@
+// Infix to Postfix Converter
+
+#include <stdio.h>
+#include <string.h>
+
+#define MAX_LEN 100
+
+char stack[MAX_LEN + 1];
+int  top = -1;
+
+void push(char c)  { 
+	stack[++top] = c; 
+}
+
+char pop() {
+	 return stack[top--]; 
+}
+
+char peek() { 
+	return stack[top]; 
+}
+
+int  isEmpty() { 
+	return top == -1; 
+}
+
+int isOperand(char c)  { 
+	return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); 
+}
+
+int isOperator(char c) { 
+	return c=='+' || c=='-' || c=='*' || c=='/' || c=='^'; 
+}
+
+int precedence(char op) {
+    if (op == '^') return 3;
+    if (op == '*' || op == '/') return 2;
+    if (op == '+' || op == '-') return 1;
+    return 0;                     
+}
+
+int validate(char *s, int len) {
+    if (len < 1 || len > MAX_LEN) return 0;
+    int expectOperand = 1;          
+    int depth = 0;
+    for (int i = 0; i < len; i++) {
+        char c = s[i];
+        if (isOperand(c)) {
+            if (!expectOperand) return 0;       
+            expectOperand = 0;
+        } else if (c == '(') {
+            if (!expectOperand) return 0;       
+            depth++;
+        } else if (c == ')') {
+            if (expectOperand) return 0;        
+            depth--;
+            if (depth < 0) return 0;           
+        } else if (isOperator(c)) {
+            if (expectOperand) return 0;        
+            expectOperand = 1;
+        } else {
+            return 0;                          
+        }
+    }
+    return (expectOperand == 0 && depth == 0);
+}
+
+int main() {
+    char s[512];
+    char out[MAX_LEN + 1];
+    int  o = 0;
+
+    if (fgets(s, sizeof(s), stdin) == NULL) {
+        printf("Error: Invalid input.\n");
+        return 0;
+    }
+    int len = (int)strlen(s);
+    while (len > 0 && (s[len - 1] == '\n' || s[len - 1] == '\r')) {
+	s[--len] = '\0';
+	}
+    if (!validate(s, len)) {
+        printf("Error: Invalid input.\n");
+        return 0;
+    }
+
+    for (int i = 0; i < len; i++) {
+        char c = s[i];
+        if (isOperand(c)) {
+            out[o++] = c;                           
+        } else if (c == '(') {
+            push(c);
+        } else if (c == ')') {
+            while (!isEmpty() && peek() != '(')     
+                out[o++] = pop();
+            pop();                                  
+        } else {                                    
+            while (!isEmpty() && peek() != '(' &&
+                   (precedence(peek()) > precedence(c) ||
+                   (precedence(peek()) == precedence(c) && c != '^'))) {
+                out[o++] = pop();
+            }
+            push(c);
+        }
+    }
+    while (!isEmpty()) out[o++] = pop();            
+    out[o] = '\0';
+
+    printf("%s\n", out);
+    return 0;
+}

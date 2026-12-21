@@ -1,0 +1,76 @@
+// Balanced Brackets Checker
+
+#include <stdio.h>
+#include <string.h>
+
+#define MAX_LEN 100
+
+char stack[MAX_LEN];   
+int  top = -1;         
+
+void push(char c) {
+	 stack[++top] = c;
+ }
+
+char pop()    { 
+	return stack[top--]; 
+}
+
+int  isEmpty(){ 
+	return top == -1; 
+}
+
+int matches(char open, char close) {
+    return (open == '(' && close == ')') || (open == '[' && close == ']') ||   (open == '{' && close == '}');
+}
+
+int main() {
+    char s[512];
+
+    if (fgets(s, sizeof(s), stdin) == NULL) {
+        printf("Error: Invalid input.\n");
+        return 0;
+    }
+
+    int len = (int)strlen(s);
+    while (len > 0 && (s[len - 1] == '\n' || s[len - 1] == '\r')) {
+        s[--len] = '\0';
+    }
+
+    if (len < 1 || len > MAX_LEN) {
+        printf("Error: Invalid input.\n");
+        return 0;
+    }
+    for (int i = 0; i < len; i++) {
+        char c = s[i];
+        if (c != '(' && c != ')' && c != '[' && c != ']' && c != '{' && c != '}') {
+            printf("Error: Invalid input.\n");
+            return 0;
+        }
+    }
+
+    for (int i = 0; i < len; i++) {
+        char c = s[i];
+        if (c == '(' || c == '[' || c == '{') {
+            push(c);
+        } else {
+            if (isEmpty()) {         
+                printf("Not Balanced\n");
+                return 0;
+            }
+            char open = pop();
+            if (!matches(open, c)) {
+                printf("Not Balanced\n");
+                return 0;
+            }
+        }
+    }
+
+    if (isEmpty()) {
+	printf("Balanced\n");
+}
+    else  {
+         printf("Not Balanced\n"); 
+	}
+    return 0;
+}

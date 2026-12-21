@@ -1,0 +1,346 @@
+// Train Coach Rearranger
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+#define INVALID -1
+
+// Singly Linked List
+typedef struct Coach {
+	int id;
+	struct Coach *next;
+} Coach;
+
+Coach *head = NULL;
+Coach *tail = NULL;
+
+Coach *find_coach(int id) {
+	Coach *temp = head;
+	while (temp != NULL) {
+		if (temp->id == id) {
+			return temp;
+		}
+		temp = temp->next;
+	}
+	return NULL;
+}
+
+Coach *create_node(int id) {
+	Coach *node = malloc(sizeof(Coach));
+	if (node == NULL) {
+		printf("Error: Memory allocation failed\n");
+		free_memory();
+		exit(1);
+	}
+	node->id = id;
+	node->next = NULL;
+	return node;
+}
+
+void append(int id) {
+	if (find_coach(id) != NULL) {
+		printf("Coach %d already exists\n", id);
+		return;
+	}
+	
+	Coach *node = create_node(id);
+	if (head == NULL) {
+		head = node;
+		tail = node;
+	}
+	else {
+		tail->next = node;
+		tail = node;
+	}
+	printf("Coach %d attached\n", id);
+}
+
+void insert(int pos, int id) {
+	if (pos < 1) {
+		printf("Invalid position\n");
+		return;
+	}
+
+	if (find_coach(id) != NULL) {
+		printf("Coach %d already exists\n", id);
+		return;
+	}
+
+	Coach *node = create_node(id);
+	
+	if (pos == 1) {
+		node->next = head;
+		head = node;
+		printf("Coach %d inserted at position %d\n", id, pos);
+		return;
+	}
+	
+	int idx = 1;
+	Coach *temp = head;
+	while (idx + 1 != pos && temp != NULL) {
+		temp = temp->next;
+		idx++;
+	}
+	if (temp == NULL) {
+		printf("Invalid position\n");
+		free(node);
+		return;
+	}
+
+	node->next = temp->next;
+	temp->next = node;
+	if (temp == tail) {
+		tail = node;
+	}
+	printf("Coach %d inserted at position %d\n", id, pos);
+}
+
+void delete(int id) {
+	if (head == NULL) {
+		printf("Coach %d not found\n");
+		return;
+	}
+
+	if (head->id == id) {
+		Coach *temp = head;
+		head = head->next;
+		free(temp);
+		printf("Coach %d detached\n", id);
+		return;
+	}
+
+	Coach *temp = head;
+	while (temp->next != NULL && temp->next->id != id) {
+		temp = temp->next;
+	}
+
+	if (temp->next != NULL) {
+		Coach *node = temp->next;
+		if (node == tail) {
+			tail = temp;
+		}
+		temp->next = node->next;
+		node->next = NULL;
+		free(node);
+		printf("Coach %d detached\n", id);
+	}
+	else {
+		printf("Coach %d not found\n");
+	}
+}
+
+void reverse() {
+	Coach *prev = NULL;
+	Coach *curr = head;
+	head = tail;
+	tail = curr;
+	
+	while (curr != NULL) {
+		Coach *next = curr->next;
+		curr->next = prev;
+		prev = curr;
+		curr = next;
+	}
+	printf("Train reversed\n");
+}
+
+void middle() {
+	if (head == NULL) {
+		printf("Train is empty\n");
+		return;
+	}
+
+	Coach *slow = head;
+	Coach *fast = head;
+	
+	while (fast != NULL && fast->next != NULL) {
+		slow = slow->next;
+		fast = fast->next->next;
+	}
+	printf("Middle coach: %d\n", slow->id);
+}
+
+void display() {
+	Coach *curr = head;
+	printf("Train: ");
+	while (curr != NULL) {
+		printf("%d -> ", curr->id);
+		curr = curr->next;
+	}
+	printf("NULL\n");
+}
+
+void free_memory() {
+	while (head != NULL) {
+		Coach *temp = head;
+		head = head->next;
+		free(temp);
+	}
+}
+
+void choose_operation(char *op, char *arg) {
+	int extra;
+	if (strcmp(op, "ATTACH") == 0) {
+		int id;
+		if (sscanf(arg, "%d %d", &id, &extra) != 1) {
+			printf("Error: Invalid input.\n");
+			free_memory();
+			exit(1);
+		}
+		attach(id);
+	}
+
+	else if (strcmp(op, "INSERT") == 0) {
+		int id, pos;
+		if (sscanf(arg, "%d %d %d", &id, &pos, &extra) != 2) {
+			printf("Error: Invalid input.\n");
+			free_memory();
+			exit(1);
+		}
+		insert(pos, id);
+	}
+	
+	else if (strcmp(op, "DETACH") == 0) {
+		int id;
+		if (sscanf(arg, "%d %d", &id, &extra) != 1) {
+			printf("Error: Invalid input.\n");
+			free_memory();
+			exit(1);
+		}
+		delete(id);
+	}
+	
+	else if (strcmp(op, "REVERSE") == 0) {
+		if (sscanf(arg, "%d", &extra) != 0) {
+			printf("Error: Invalid input.\n");
+			free_memory();
+			exit(1);
+		}
+		reverse();
+	}
+
+	else if (strcmp(op, "MIDDLE") == 0) {
+		if (sscanf(arg, "%d", &extra) != 0) {
+			printf("Error: Invalid input.\n");
+			free_memory();
+			exit(1);
+		}
+		middle();
+	}
+
+	else if (strcmp(op, "SHOW") == 0) {
+		if (sscanf(arg, "%d", &extra) != 0) {
+			printf("Error: Invalid input.\n");
+			free_memory();
+			exit(1);
+		}
+		display();
+	}
+
+	else if (strcmp(op, "EXIT") == 0) {
+		if (sscanf(arg, "%d", &extra) != 0) {
+			printf("Error: Invalid input.\n");
+			free_memory();
+			exit(1);
+		}
+		free_memory();
+		exit(1);
+	}
+	
+	else {
+		printf("Error: Invalid input.\n");
+		free_memory();
+		exit(1);
+	}
+}
+
+void get_input() {
+	char line[100];
+	if (fgets(line, sizeof(line), stdin) == NULL) {
+		printf("Error: Invalid input.\n");
+		free_memory();
+		exit(1);
+	}
+	if (strchr(line, '\n') == NULL) {
+		printf("Error: Invalid input.\n");
+		free_memory();
+		exit(1);
+	}
+
+	char op[20], arg[80];
+	if (sscanf(line, "%s %[^\n]", op, arg) != 1) {
+		printf("Error: Invalid input.\n");
+		free_memory();
+		exit(1);
+	}
+	
+	choose_operation(op, arg);
+}
+
+int main() {
+	int n;
+	scanf("%d", &n);
+	
+	for (int i = 0; i < n; i++) {
+		get_input();
+	}
+	
+	free_memory();
+	return 0;
+}
+
+
+
+
+void reverse() {
+    Coach *prev = NULL;
+    Coach *curr = head;
+
+    tail = head;
+
+    while (curr != NULL) {
+        Coach *next = curr->next;
+
+        curr->next = prev;
+        prev = curr;
+        curr = next;
+    }
+
+    head = prev;
+
+    printf("Train reversed\n");
+}
+
+
+
+void delete(int id) {
+    Coach *temp = head;
+    Coach *prev = NULL;
+
+    while (temp != NULL && temp->id != id) {
+        prev = temp;
+        temp = temp->next;
+    }
+
+    if (temp == NULL) {
+        printf("Coach %d not found\n", id);
+        return;
+    }
+
+    if (prev == NULL) {
+        head = temp->next;
+    }
+    else {
+        prev->next = temp->next;
+    }
+
+    if (temp == tail) {
+        tail = prev;
+    }
+
+    free(temp);
+
+    printf("Coach %d detached\n", id);
+}

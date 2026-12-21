@@ -1,0 +1,123 @@
+// Round Robin Scheduler with Context-Switch Cost
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+#define INVALID -1
+
+typedef struct Proess {
+	int pid;
+	int arrival;
+	int burst;
+	int rem;
+	int ct;
+	int wt;
+	int tat;
+} Process;
+
+typedef struct Queue {
+	Process p;
+	struct Queue *next;
+} Queue;
+
+Queue *front = NULL;
+Queue *rear = NULL;
+int cs = 0;
+
+int calculate() {
+	int count = 0;
+	
+}
+
+int min_run(int q, int rem) {
+	return (q < rem) ? q : rem;
+}
+
+int arrival_handling(Queue *data) {
+	if (data == NULL) {
+		printf("Error\n");
+		return INVALID;
+	}
+
+	if (front == NULL) {
+		front = data;
+		rear = data;
+	}
+	else {
+		rear->next = data;
+		rear = data;
+	}
+	return 1;
+}
+
+Queue *create_process() {
+	Queue *data = malloc(sizeof(Queue));
+	if (data == NULL) {
+		printf("Error: Memory allocation failed.\n");
+		return NULL;
+	} 
+	scanf("%d %d %d", &data->p.pid, &data->p.arrival, &data->p.burst);
+	data->p.rem = data->p.burst;
+	return data;
+}
+
+int dispatch() {
+	if (front == NULL) {
+		return INVALID;
+	}
+
+	Queue *temp = front;
+	front = front->next;
+
+	if (front->ct == 0) {
+		free(temp);
+	}
+	else {
+		temp->next = NULL;
+		int res = arrival_handling(temp);
+		if (res == INVALID) {
+			return INVALID;
+		}
+	}
+	return 1;
+}
+
+int idle() {
+	// doubt
+	printf("IDLE(%d-%d) ");
+}
+
+int run(int q, int c) {
+	if (front == NULL) {
+		return INVALID;
+	}
+	if (front != NULL && front == rear) {
+		idle();
+	}
+	int run = min_run(q, front->p.rem);
+	front->p.rem = run;
+
+	int res = dispatch();
+	if (res == INVALID) {
+		return INVALID;
+	}
+	return 1;
+}
+
+int main() {
+	int n, q, c;
+	scanf("%d %d %d", &n, &q, &c);
+	for (int i = 0; i < n; i++) {
+		Queue *data = create_process();
+		if (data == NULL) {
+			return 0;
+		}
+		int res = arrival_handling(data);
+		if (res == INVALID) {
+			return 0;
+		}
+	}
+	
+}

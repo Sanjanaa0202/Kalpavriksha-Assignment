@@ -1,0 +1,243 @@
+// Cinema Seat Booking with Waiting List
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAXN 10
+#define MAX_BOOKINGS 100         
+
+typedef struct Node {
+    char name[16];
+    int  n;                       
+    struct Node *next;
+} Node;
+
+Node *front = NULL, *rear = NULL;
+
+typedef struct {
+    char name[16];
+    int  row, col, n;             
+    int  active;
+} Booking;
+
+Booking bookings[MAX_BOOKINGS];
+int bookingCount = 0;
+
+char seats[MAXN][MAXN + 1];      
+int R, C;
+
+void freeWaitlist() {
+    while (front != NULL) {
+        Node *t = front;
+        front = front->next;
+        free(t);
+    }
+    rear = NULL;
+}
+
+void memoryFail() {
+    printf("Error: Memory allocation failed.\n");
+    freeWaitlist();
+    exit(0);
+}
+
+int isInteger(char *s) {
+    if (*s == '\0') return 0;
+    for (; *s; s++) if (*s < '0' || *s > '9') return 0;
+    return 1;
+}
+
+int isValidName(char *s) {
+    int len = (int)strlen(s);
+    if (len < 1 || len > 15) return 0;
+    for (int i = 0; i < len; i++) {
+        char c = s[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) return 0;
+    }
+    return 1;
+}
+
+int tokenize(char *line, char *tok[], int maxTok) {
+    int count = 0;
+    char *p = strtok(line, " \t\r\n");
+    while (p != NULL) {
+        if (count < maxTok) tok[count] = p;
+        count++;
+        p = strtok(NULL, " \t\r\n");
+    }
+    return count;
+}
+
+int findBlock(int n, int *row, int *col) {
+    for (int r = 0; r < R; r++) {
+        for (int c = 0; c + n <= C; c++) {
+            int ok = 1;
+            for (int k = 0; k < n; k++) {
+                if (seats[r][c + k] != '.') { ok = 0; break; }
+            }
+            if (ok) { *row = r; *col = c; return 1; }
+        }
+    }
+    return 0;
+}
+
+void printRange(char *prefix, char *name, int r, int c, int n) {
+    if (n == 1) printf("%s%s %c%d\n", prefix, name, 'A' + r, c + 1);
+    else        printf("%s%s %c%d-%c%d\n", prefix, name, 'A' + r, c + 1, 'A' + r, c + n);
+}
+
+void seatCustomer(char *name, int n, int r, int c) {
+    for (int k = 0; k < n; k++) seats[r][c + k] = '#';
+    int idx = -1;
+    for (int i = 0; i < bookingCount; i++) if (!bookings[i].active) { idx = i; break; }
+    if (idx == -1) idx = bookingCount++;
+    strcpy(bookings[idx].name, name);
+    bookings[idx].row = r;
+    bookings[idx].col = c;
+    bookings[idx].n   = n;
+    bookings[idx].active = 1;
+}
+
+int findBooking(char *name) {
+    for (int i = 0; i < bookingCount; i++)
+        if (bookings[i].active && strcmp(bookings[i].name, name) == 0) return i;
+    return -1;
+}
+
+int onWaitlist(char *name) {
+    for (Node *p = front; p != NULL; p = p->next)
+        if (strcmp(p->name, name) == 0) return 1;
+    return 0;
+}
+
+void enqueue(char *name, int n) {
+    Node *node = (Node *)malloc(sizeof(Node));
+    if (node == NULL) memoryFail();
+    strcpy(node->name, name);
+    node->n = n;
+    node->next = NULL;
+    if (rear == NULL) front = rear = node;
+    else { rear->next = node; rear = node; }
+}
+
+void serveWaitlist() {
+    while (front != NULL) {
+        int r, c;
+        if (!findBlock(front->n, &r, &c)) break;      
+        printRange("Booked from waitlist: ", front->name, r, c, front->n);
+        seatCustomer(front->name, front->n, r, c);
+        Node *t = front;
+        front = front->next;
+        if (front == NULL) rear = NULL;
+        free(t);
+    }
+}
+
+void cmdBook(char *name, int n) {
+    if (findBooking(name) != -1 || onWaitlist(name)) {
+        printf("Error: Duplicate booking.\n");
+        return;
+    }
+    int r, c;
+    if (findBlock(n, &r, &c)) {
+        seatCustomer(name, n, r, c);
+        printRange("Booked: ", name, r, c, n);
+    } else {
+        enqueue(name, n);
+        printf("Waitlisted: %s\n", name);
+    }
+}
+
+void cmdCancel(char *name) {
+    int idx = findBooking(name);
+    if (idx != -1) {
+        for (int k = 0; k < bookings[idx].n; k++)
+            seats[bookings[idx].row][bookings[idx].col + k] = '.';
+        bookings[idx].active = 0;
+        printf("Cancelled: %s\n", name);
+        serveWaitlist();
+        return;
+    }
+
+    Node *prev = NULL, *cur = front;
+    while (cur != NULL && strcmp(cur->name, name) != 0) {
+        prev = cur;
+        cur = cur->next;
+    }
+    if (cur == NULL) {
+        printf("Error: Booking not found.\n");
+        return;
+    }
+    if (prev == NULL) front = cur->next;     
+    else              prev->next = cur->next;  
+    if (cur == rear)  rear = prev;             
+    free(cur);
+    printf("Removed from waitlist: %s\n", name);
+    serveWaitlist();
+}
+
+void cmdMap() {
+    printf("Seat Map:\n");
+    for (int r = 0; r < R; r++) printf("%c %s\n", 'A' + r, seats[r]);
+}
+
+void cmdWaitlist() {
+    if (front == NULL) { printf("Waitlist: empty\n"); return; }
+    printf("Waitlist:");
+    for (Node *p = front; p != NULL; p = p->next) printf(" %s(%d)", p->name, p->n);
+    printf("\n");
+}
+
+int main() {
+    char line[512];
+    char *tok[4];
+
+    if (fgets(line, sizeof(line), stdin) == NULL) {
+        printf("Error: Invalid input.\n");
+        return 0;
+    }
+    int cnt = tokenize(line, tok, 4);
+    if (cnt != 2 || !isInteger(tok[0]) || !isInteger(tok[1]) ||
+        strlen(tok[0]) > 2 || strlen(tok[1]) > 2) {
+        printf("Error: Invalid input.\n");
+        return 0;
+    }
+    R = atoi(tok[0]);
+    C = atoi(tok[1]);
+    if (R < 1 || R > MAXN || C < 1 || C > MAXN) {
+        printf("Error: Invalid input.\n");
+        return 0;
+    }
+    for (int r = 0; r < R; r++) {
+        for (int c = 0; c < C; c++) seats[r][c] = '.';
+        seats[r][C] = '\0';
+    }
+
+    while (fgets(line, sizeof(line), stdin) != NULL) {
+        cnt = tokenize(line, tok, 4);
+        if (cnt == 0) continue;                      
+
+        char cmd = tok[0][0];
+        int  single = (strlen(tok[0]) == 1);
+
+        if (single && cmd == 'E' && cnt == 1) {
+            break;
+        } else if (single && cmd == 'M' && cnt == 1) {
+            cmdMap();
+        } else if (single && cmd == 'W' && cnt == 1) {
+            cmdWaitlist();
+        } else if (single && cmd == 'X' && cnt == 2 && isValidName(tok[1])) {
+            cmdCancel(tok[1]);
+        } else if (single && cmd == 'B' && cnt == 3 && isValidName(tok[1]) &&
+                   isInteger(tok[2]) && strlen(tok[2]) <= 2 &&
+                   atoi(tok[2]) >= 1 && atoi(tok[2]) <= C) {
+            cmdBook(tok[1], atoi(tok[2]));
+        } else {
+            printf("Error: Invalid input.\n");
+        }
+    }
+
+    freeWaitlist();          
+    return 0;
+}

@@ -1,0 +1,85 @@
+// Word Finder in a Letter Grid
+
+#include <stdio.h>
+#include <string.h>
+
+#define MAXN 10
+
+char grid[MAXN][MAXN + 1];  
+char words[MAXN][MAXN + 1];
+int R, C, K;
+
+int isLowerWord(char *s) {
+    for (int i = 0; s[i] != '\0'; i++)
+        if (s[i] < 'a' || s[i] > 'z') return 0;
+    return 1;
+}
+
+int matchHorizontal(char *w, int r, int c) {
+    int len = (int)strlen(w);
+    if (c + len > C) return 0;            
+    for (int k = 0; k < len; k++)
+        if (grid[r][c + k] != w[k]) return 0;
+    return 1;
+}
+
+int matchVertical(char *w, int r, int c) {
+    int len = (int)strlen(w);
+    if (r + len > R) return 0;              
+    for (int k = 0; k < len; k++)
+        if (grid[r + k][c] != w[k]) return 0;
+    return 1;
+}
+
+void searchWord(char *w) {
+    for (int r = 0; r < R; r++) {           
+        for (int c = 0; c < C; c++) {
+            if (matchHorizontal(w, r, c)) {       
+                printf("%s: Found at (%d,%d) Horizontal\n", w, r + 1, c + 1);
+                return;
+            }
+            if (matchVertical(w, r, c)) {
+                printf("%s: Found at (%d,%d) Vertical\n", w, r + 1, c + 1);
+                return;
+            }
+        }
+    }
+    printf("%s: Not Found.\n", w);
+}
+
+int main() {
+    char buf[64];
+    if (scanf("%d %d", &R, &C) != 2 || R < 1 || R > MAXN || C < 1 || C > MAXN) {
+        printf("Error: Invalid input.\n");
+        return 0;
+    }
+
+    for (int i = 0; i < R; i++) {
+        if (scanf("%63s", buf) != 1 || (int)strlen(buf) != C || !isLowerWord(buf)) {
+            printf("Error: Invalid input.\n");
+            return 0;
+        }
+        strcpy(grid[i], buf);
+    }
+
+    if (scanf("%d", &K) != 1 || K < 1 || K > MAXN) {
+        printf("Error: Invalid input.\n");
+        return 0;
+    }
+    for (int i = 0; i < K; i++) {
+        int len;
+        if (scanf("%63s", buf) != 1) { 
+		printf("Error: Invalid input.\n"); return 0; 
+	}
+        len = (int)strlen(buf);
+        if (len < 1 || len > 10 || !isLowerWord(buf)) {
+            printf("Error: Invalid input.\n");
+            return 0;
+        }
+        strcpy(words[i], buf);
+    }
+
+    for (int i = 0; i < K; i++)
+        searchWord(words[i]);
+    return 0;
+}
